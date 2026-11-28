@@ -141,6 +141,24 @@ switch ($payload.kind) {
 $result | ConvertTo-Json -Depth 6 -Compress
 `;
 
+function releaseInputState(): void {
+  const script = String.raw`
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class REXEVInputRelease {
+ [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint dx,uint dy,uint data,UIntPtr extra);
+ [DllImport("user32.dll")] public static extern void keybd_event(byte key,byte scan,uint flags,UIntPtr extra);
+}
+'@
+foreach($flag in @(0x0004,0x0010,0x0040)){ [REXEVInputRelease]::mouse_event([uint32]$flag,0,0,0,[UIntPtr]::Zero) }
+foreach($key in @(0x10,0x11,0x12,0x5B,0x5C)){ [REXEVInputRelease]::keybd_event([byte]$key,0,2,[UIntPtr]::Zero) }
+`;
+  const child = spawn("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], { windowsHide: true, stdio: "ignore" });
+  child.on("error", () => undefined);
+  child.unref();
+}
+
 function runPowerShell(payload: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64");
   const script = POWERSHELL.replace("__PAYLOAD__", encoded);
@@ -153,7 +171,7 @@ function runPowerShell(payload: Record<string, unknown>, signal?: AbortSignal): 
       clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);
     };
-    const onAbort = () => { child.kill(); cleanup(); reject(new Error("Computer action cancelled.")); };
+    const onAbort = () => { child.kill(); releaseInputState(); cleanup(); reject(new Error("Computer action cancelled.")); };
     if (signal?.aborted) { child.kill(); return reject(new Error("Computer action cancelled.")); }
     signal?.addEventListener("abort", onAbort, { once: true });
     const timer = setTimeout(() => { child.kill(); cleanup(); reject(new Error("Windows desktop action timed out.")); }, 12_000);

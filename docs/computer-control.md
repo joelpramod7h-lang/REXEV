@@ -17,7 +17,7 @@ When Computer Control is enabled in **Settings → Computer Control**, the agent
 - Launch the supported applications: Explorer, Notepad, Calculator, Paint and Task Manager.
 - Open an HTTP or HTTPS URL in the system browser.
 
-The agent can use screenshots as visual context. It can take a screenshot, inspect what is on screen, interact, and capture again to verify the result. On Windows, Electron's screen thumbnail is checked for an all-black frame; if it is empty or black, REXEV falls back to Windows GDI screen capture and validates the PNG and sampled pixels before reporting success. If both capture paths return black, the action fails with an explicit diagnostic rather than presenting a black image as a successful screenshot.
+The agent can use screenshots as visual context. It can take a screenshot, inspect what is on screen, interact, and capture again to verify the result. When an action is cancelled or emergency stop aborts the Windows input process, REXEV sends best-effort mouse-button and modifier-key release events so an interrupted drag or shortcut does not leave an input held down. On Windows, Electron's screen thumbnail is checked for an all-black frame; if it is empty or black, REXEV falls back to Windows GDI screen capture and validates the PNG and sampled pixels before reporting success. If both capture paths return black, the action fails with an explicit diagnostic rather than presenting a black image as a successful screenshot.
 
 ## Safety controls
 
