@@ -468,7 +468,7 @@ describe('build_instances plugin handler', () => {
       return result;
     };
     await run(requests[0]);
-    const registry = 'game.ServerStorage.RoqerWorld';
+    const registry = 'game.ServerStorage.REXEVWorld';
     const readDocument = (name: string) => {
       const instance = find(world, `${registry}.${name}`)!;
       expect(instance.ClassName).toBe('StringValue');
@@ -498,10 +498,10 @@ describe('build_instances plugin handler', () => {
     const second = find(world, `${spec.buildRoot}.Zone_Ridge.Cliff_01`)!;
     expect(first).not.toBe(second);
     for (const [part, zone] of [[first, cove.id], [second, ridge.id]] as const) {
-      expect(part.tags).toEqual(new Set(['RoqerKit', 'RoqerZone', 'RoqerRole']));
-      expect(part.GetAttribute('RoqerKit')).toBe(kit.id);
-      expect(part.GetAttribute('RoqerZone')).toBe(zone);
-      expect(part.GetAttribute('RoqerRole')).toBe('terrain');
+      expect(part.tags).toEqual(new Set(['REXEVKit', 'REXEVZone', 'REXEVRole']));
+      expect(part.GetAttribute('REXEVKit')).toBe(kit.id);
+      expect(part.GetAttribute('REXEVZone')).toBe(zone);
+      expect(part.GetAttribute('REXEVRole')).toBe('terrain');
       expect(part.Color).toEqual(template.Color);
       expect(part.Material).toBe(template.Material);
       expect(part.Anchored).toBe(true);
