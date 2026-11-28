@@ -68,6 +68,28 @@ switch ($payload.kind) {
   [void][REXEVWin32]::ShowWindow($h,9); $ok=[REXEVWin32]::SetForegroundWindow($h)
   $result=@{ok=$ok}
  }
+ 'move_mouse' {
+  $ok=[REXEVWin32]::SetCursorPos([int]$payload.x,[int]$payload.y)
+  $result=@{ok=$ok;x=[int]$payload.x;y=[int]$payload.y}
+ }
+ 'drag' {
+  [void][REXEVWin32]::SetCursorPos([int]$payload.fromX,[int]$payload.fromY)
+  $down=New-Object REXEVWin32+INPUT; $down.type=0; $down.U.mi.dwFlags=2
+  [void][REXEVWin32]::SendInput(1,@($down),[Runtime.InteropServices.Marshal]::SizeOf([type][REXEVWin32+INPUT]))
+  try {
+   $steps=12
+   for($step=1;$step -le $steps;$step++){
+    $x=[int]($payload.fromX + (($payload.toX-$payload.fromX)*$step/$steps))
+    $y=[int]($payload.fromY + (($payload.toY-$payload.fromY)*$step/$steps))
+    [void][REXEVWin32]::SetCursorPos($x,$y)
+    Start-Sleep -Milliseconds 12
+   }
+  } finally {
+   $up=New-Object REXEVWin32+INPUT; $up.type=0; $up.U.mi.dwFlags=4
+   [void][REXEVWin32]::SendInput(1,@($up),[Runtime.InteropServices.Marshal]::SizeOf([type][REXEVWin32+INPUT]))
+  }
+  $result=@{ok=$true;fromX=[int]$payload.fromX;fromY=[int]$payload.fromY;toX=[int]$payload.toX;toY=[int]$payload.toY}
+ }
  'click' {
   [void][REXEVWin32]::SetCursorPos([int]$payload.x,[int]$payload.y)
   $flag=if($payload.button -eq 'right'){2}elseif($payload.button -eq 'middle'){0x20}else{2}
@@ -151,7 +173,7 @@ function runPowerShell(payload: Record<string, unknown>, signal?: AbortSignal): 
 export async function executeWindowsDesktopAction(action: DesktopAction, signal?: AbortSignal): Promise<unknown> {
   switch (action.kind) {
     case "list_windows": case "inspect_window": case "focus_window":
-    case "click": case "type_text": case "press_key": case "scroll":
+    case "move_mouse": case "drag": case "click": case "type_text": case "press_key": case "scroll":
       return runPowerShell(action as unknown as Record<string, unknown>, signal);
     case "launch_app": {
       const apps: Record<string, string> = {

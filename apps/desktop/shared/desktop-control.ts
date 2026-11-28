@@ -13,6 +13,8 @@ export type DesktopAction =
   | { kind: "list_windows" }
   | { kind: "inspect_window"; windowId: string }
   | { kind: "focus_window"; windowId: string }
+  | { kind: "move_mouse"; x: number; y: number; displayId?: string }
+  | { kind: "drag"; fromX: number; fromY: number; toX: number; toY: number; displayId?: string }
   | { kind: "click"; x: number; y: number; displayId?: string; button?: "left" | "right" | "middle"; clicks?: 1 | 2 }
   | { kind: "type_text"; text: string }
   | { kind: "press_key"; key: string }
@@ -41,7 +43,7 @@ const READ_ONLY = new Set<DesktopAction["kind"]>([
 ]);
 
 const ROUTINE = new Set<DesktopAction["kind"]>([
-  "focus_window", "click", "type_text", "press_key", "scroll",
+  "focus_window", "move_mouse", "drag", "click", "type_text", "press_key", "scroll",
   "launch_app", "open_url", "move_file",
 ]);
 
@@ -103,6 +105,10 @@ export function validateDesktopAction(value: unknown): DesktopAction {
     case "inspect_window":
     case "focus_window":
       return { kind: action.kind, windowId: nonEmpty("windowId", 256) };
+    case "move_mouse":
+      return { kind: "move_mouse", x: coordinate("x"), y: coordinate("y"), ...(action.displayId === undefined ? {} : { displayId: nonEmpty("displayId", 256) }) };
+    case "drag":
+      return { kind: "drag", fromX: coordinate("fromX"), fromY: coordinate("fromY"), toX: coordinate("toX"), toY: coordinate("toY"), ...(action.displayId === undefined ? {} : { displayId: nonEmpty("displayId", 256) }) };
     case "click": {
       const button = action.button ?? "left";
       const clicks = action.clicks ?? 1;

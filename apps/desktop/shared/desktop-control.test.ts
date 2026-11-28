@@ -49,6 +49,13 @@ test("validation normalizes approved action inputs", () => {
   assert.deepEqual(validateDesktopAction({ kind: "click", x: 10, y: 20, displayId: "2" }), {
     kind: "click", x: 10, y: 20, displayId: "2", button: "left", clicks: 1,
   });
+  assert.deepEqual(validateDesktopAction({ kind: "move_mouse", x: 120, y: 240, displayId: "1" }), {
+    kind: "move_mouse", x: 120, y: 240, displayId: "1",
+  });
+  assert.deepEqual(validateDesktopAction({ kind: "drag", fromX: 10, fromY: 20, toX: 80, toY: 90 }), {
+    kind: "drag", fromX: 10, fromY: 20, toX: 80, toY: 90,
+  });
+  assert.equal(decideDesktopAction("smart_auto", { kind: "drag", fromX: 1, fromY: 1, toX: 2, toY: 2 }).outcome, "allow");
   assert.deepEqual(validateDesktopAction({ kind: "press_key", key: "ctrl+s" }), {
     kind: "press_key", key: "CTRL+S",
   });

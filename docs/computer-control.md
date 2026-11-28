@@ -9,13 +9,15 @@ When Computer Control is enabled in **Settings → Computer Control**, the agent
 - Enumerate displays and capture a display screenshot.
 - Enumerate and inspect windows, including visible window titles and process IDs.
 - Focus an existing window.
-- Click at bounded desktop coordinates (left, right or middle; single or double click).
+- Move the pointer to a bounded display coordinate.
+- Click at bounded display coordinates (left, right or middle; single or double click).
+- Drag from one bounded display coordinate to another with a controlled pointer path.
 - Type bounded text and press an allowlisted keyboard shortcut.
 - Scroll at a bounded position.
 - Launch the supported applications: Explorer, Notepad, Calculator, Paint and Task Manager.
 - Open an HTTP or HTTPS URL in the system browser.
 
-The agent can use screenshots as visual context. It can take a screenshot, inspect what is on screen, interact, and capture again to verify the result.
+The agent can use screenshots as visual context. It can take a screenshot, inspect what is on screen, interact, and capture again to verify the result. On Windows, Electron's screen thumbnail is checked for an all-black frame; if it is empty or black, REXEV falls back to Windows GDI screen capture and validates the PNG and sampled pixels before reporting success. If both capture paths return black, the action fails with an explicit diagnostic rather than presenting a black image as a successful screenshot.
 
 ## Safety controls
 

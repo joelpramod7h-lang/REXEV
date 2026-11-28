@@ -1,10 +1,19 @@
-import { app, desktopCapturer, dialog, screen, shell, type BrowserWindow } from "electron";
+import { app, desktopCapturer, dialog, nativeImage, screen, shell, type BrowserWindow } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import {
   decideDesktopAction, validateDesktopAction, type DesktopAction, type DesktopPolicyMode,
 } from "../shared/desktop-control";
 import { executeWindowsDesktopAction } from "../runtime/windows-desktop-control";
+import { captureWindowsDisplay } from "../runtime/windows-screen-capture";
+
+function containsVisiblePixels(bitmap: Buffer): boolean {
+  // Electron bitmaps are BGRA. Ignore alpha and reject only an all-near-black frame.
+  for (let index = 0; index + 3 < bitmap.length; index += 4) {
+    if (bitmap[index] > 12 || bitmap[index + 1] > 12 || bitmap[index + 2] > 12) return true;
+  }
+  return false;
+}
 
 export interface DesktopControlStatus {
   active: boolean;
@@ -81,33 +90,57 @@ export class DesktopControlService {
       if (controller.signal.aborted) return { ok: false, message: "Computer action cancelled." };
       const source = sources.find((candidate) => candidate.display_id === action.displayId);
       if (!source) return { ok: false, message: "Display not found." };
-      const captureSize = source.thumbnail.getSize();
+      let captured = source.thumbnail;
+      let captureSize = captured.getSize();
+      if (captured.isEmpty() || !containsVisiblePixels(captured.toBitmap())) {
+        // DXGI thumbnails can be all-black on some Windows/GPU configurations.
+        // Fall back to GDI CopyFromScreen and validate the actual PNG bytes.
+        const png = await captureWindowsDisplay(display.bounds, display.scaleFactor, controller.signal);
+        if (controller.signal.aborted) return { ok: false, message: "Computer action cancelled." };
+        captured = nativeImage.createFromBuffer(png);
+        if (captured.isEmpty() || !containsVisiblePixels(captured.toBitmap())) {
+          return { ok: false, message: "Screen capture returned an all-black frame from both Electron and Windows GDI. No screenshot was reported as successful." };
+        }
+        captureSize = captured.getSize();
+      }
       this.captureScales.set(action.displayId, {
         x: (display.size.width * display.scaleFactor) / captureSize.width,
         y: (display.size.height * display.scaleFactor) / captureSize.height,
       });
-      result = { displayId: action.displayId, image: source.thumbnail.toDataURL(), width: captureSize.width, height: captureSize.height };
+      result = { displayId: action.displayId, image: captured.toDataURL(), width: captureSize.width, height: captureSize.height, verified: true };
     } else if (action.kind === "open_url") {
       const url = new URL(action.url);
       if (url.protocol !== "https:" && url.protocol !== "http:") return { ok: false, message: "Only web links can be opened." };
       await shell.openExternal(url.toString());
       result = { ok: true };
     } else if (action.kind === "launch_app" || action.kind === "list_windows" || action.kind === "inspect_window" ||
-      action.kind === "focus_window" || action.kind === "click" || action.kind === "type_text" ||
-      action.kind === "press_key" || action.kind === "scroll") {
+      action.kind === "focus_window" || action.kind === "move_mouse" || action.kind === "drag" ||
+      action.kind === "click" || action.kind === "type_text" || action.kind === "press_key" || action.kind === "scroll") {
       if (process.platform !== "win32") return { ok: false, message: "Windows computer control is only available on Windows." };
       let prepared: DesktopAction = action;
-      if (action.kind === "click" || action.kind === "scroll") {
+      if (action.kind === "move_mouse" || action.kind === "click" || action.kind === "scroll" || action.kind === "drag") {
         const display = screen.getAllDisplays().find((candidate) => String(candidate.id) === (action.displayId ?? String(screen.getPrimaryDisplay().id)));
         if (!display) return { ok: false, message: "Display not found for the requested coordinates." };
         const displayId = action.displayId ?? String(screen.getPrimaryDisplay().id);
         const scale = this.captureScales.get(displayId);
         if (!scale) return { ok: false, message: "Capture this display before sending screen coordinates." };
-        prepared = {
-          ...action,
-          x: Math.round(action.x * scale.x + display.bounds.x * display.scaleFactor),
-          y: Math.round(action.y * scale.y + display.bounds.y * display.scaleFactor),
-        } as DesktopAction;
+        const offsetX = display.bounds.x * display.scaleFactor;
+        const offsetY = display.bounds.y * display.scaleFactor;
+        if (action.kind === "drag") {
+          prepared = {
+            ...action,
+            fromX: Math.round(action.fromX * scale.x + offsetX),
+            fromY: Math.round(action.fromY * scale.y + offsetY),
+            toX: Math.round(action.toX * scale.x + offsetX),
+            toY: Math.round(action.toY * scale.y + offsetY),
+          };
+        } else {
+          prepared = {
+            ...action,
+            x: Math.round(action.x * scale.x + offsetX),
+            y: Math.round(action.y * scale.y + offsetY),
+          } as DesktopAction;
+        }
       }
       result = await executeWindowsDesktopAction(prepared, controller.signal);
       if (controller.signal.aborted) return { ok: false, message: "Computer action cancelled." };
