@@ -1,0 +1,59 @@
+name: Deploy REXEV website to GitHub Pages
+
+on:
+  push:
+    branches: [main, master, rexev-main]
+    paths:
+      - "website/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and deploy static website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Prepare static site
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f website/index.html
+          test -f website/styles.css
+          test -f website/app.js
+          mkdir -p _site
+          cp -R website/. _site/
+          mkdir -p _site/oauth
+          cp docs/oauth/client-metadata.json _site/oauth/client-metadata.json
+          touch _site/.nojekyll
+          echo "Prepared files:"
+          find _site -maxdepth 2 -type f -printf '%P\n' | sort
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

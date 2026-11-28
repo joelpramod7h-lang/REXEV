@@ -1,0 +1,154 @@
+name: Release
+
+# Builds the Windows installer.
+#
+# Pushing a tag vX.Y.Z, where X.Y.Z is the version in apps/desktop/package.json,
+# attaches the installer, blockmap and updater manifest to a public GitHub release.
+# Releases are published automatically so installed copies can update immediately.
+#
+# Run by hand from the Actions tab, it builds the same files and keeps them as a
+# workflow artifact, releasing nothing.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            studio-plugin/package-lock.json
+
+      - name: Check the tag matches the app version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./apps/desktop/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match apps/desktop/package.json, which says $version."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows installer and updater manifest
+        run: npm run package:desktop
+
+      - name: Collect the release files
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          out=apps/desktop/release
+          installer="$out/REXEV-Setup-$VERSION.exe"
+          test -f "$installer"
+          test -f "$installer.blockmap"
+          mkdir release-files
+          cp "$installer" "$installer.blockmap" release-files/
+          found_manifest=false
+          for manifest in "$out"/*.yml; do
+            [ -f "$manifest" ] || continue
+            [ "$(basename "$manifest")" = builder-debug.yml ] && continue
+            cp "$manifest" release-files/
+            if grep -q "REXEV-Setup-$VERSION.exe" "$manifest"; then
+              found_manifest=true
+            fi
+          done
+          if [ "$found_manifest" != true ]; then
+            echo "::error::No updater manifest references REXEV-Setup-$VERSION.exe"
+            exit 1
+          fi
+          ls -l release-files
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rexev-windows-${{ steps.version.outputs.version }}
+          path: release-files/
+          if-no-files-found: error
+
+      - name: Publish release assets
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            if [ "$(gh release view "$tag" --json isDraft --jq .isDraft)" != true ]; then
+              echo "::error::Release $tag is already published. Create a new version instead."
+              exit 1
+            fi
+            gh release upload "$tag" release-files/* --clobber
+            gh release edit "$tag" --draft=false
+            exit 0
+          fi
+          notes=$(mktemp)
+          if [ -f "release-notes/v$VERSION.md" ]; then
+            cp "release-notes/v$VERSION.md" "$notes"
+          else
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$tag" --jq .body > "$notes" \
+              || echo "Release notes could not be generated; add them before publishing." > "$notes"
+          fi
+          {
+            echo
+            echo "## Install"
+            echo
+            echo "Download **REXEV-Setup-$VERSION.exe** below and run it. REXEV then keeps itself up to date from this repository's releases."
+            echo
+            echo "The installer is not code-signed yet, so Windows SmartScreen may say it protected your PC: choose **More info**, then **Run anyway**."
+            echo
+            echo "REXEV installs its Studio plugin when it starts, so open Roblox Studio after launching it, or restart Studio if it was already open."
+          } >> "$notes"
+          prerelease=""
+          if [[ "$tag" == *-* ]]; then prerelease="--prerelease"; fi
+          gh release create "$tag" release-files/* --verify-tag --title "REXEV $VERSION" --notes-file "$notes" $prerelease
+      - name: Announce the public release in Discord
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+          VERSION: ${{ steps.version.outputs.version }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DISCORD_RELEASE_WEBHOOK:-}" ]; then
+            echo "::warning::Set the DISCORD_RELEASE_WEBHOOK repository secret to enable automatic release announcements."
+            exit 0
+          fi
+          python - <<'PY' > discord-payload.json
+          import json, os, pathlib
+          version = os.environ["VERSION"]
+          notes = pathlib.Path(f"release-notes/v{version}.md")
+          description = notes.read_text(encoding="utf-8") if notes.exists() else f"REXEV {version} is now available."
+          description = description[:3800]
+          url = f"https://github.com/{os.environ['REPOSITORY']}/releases/tag/{os.environ['TAG']}"
+          print(json.dumps({"embeds": [{"title": f"REXEV {version} released", "url": url, "description": description, "color": 5793266}] }))
+          PY
+          curl --fail --silent --show-error -H "Content-Type: application/json" --data-binary @discord-payload.json "$DISCORD_RELEASE_WEBHOOK" > /dev/null
+          echo "Discord release announcement sent."

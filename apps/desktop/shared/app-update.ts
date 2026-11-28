@@ -1,0 +1,145 @@
+/**
+ * What the desktop knows about updating itself.
+ *
+ * An update carries more than the app: the Studio plugin ships inside it and is
+ * reinstalled on the next launch, so keeping the app current is how a customer's
+ * plugin stays in step. The states below are what the interface may say about
+ * that, and nothing here invents progress it was not told about.
+ */
+export type AppUpdateState =
+  /** Nothing to do: either no check has run yet, or this build is current. */
+  | Readonly<{ kind: "idle" }>
+  | Readonly<{ kind: "checking" }>
+  | Readonly<{ kind: "available"; version: string; releaseNotes?: readonly string[] }>
+  /** `percent` is whole numbers 0-100, as the provider reports it. */
+  | Readonly<{ kind: "downloading"; version: string; percent: number; releaseNotes?: readonly string[] }>
+  /** Downloaded and staged; it installs when the app is restarted. */
+  | Readonly<{ kind: "ready"; version: string; releaseNotes?: readonly string[] }>
+  /**
+   * This build cannot update itself — a development run, or a package built
+   * with no release feed. Distinct from a failure: nothing went wrong.
+   */
+  | Readonly<{ kind: "unsupported"; message: string }>
+  | Readonly<{ kind: "failed"; message: string }>;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isVersion = (value: unknown): value is string =>
+  typeof value === "string" && value.length > 0 && value.length <= 100;
+
+const isReleaseNotes = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.length <= 12 && value.every((line) =>
+    typeof line === "string" && line.length <= 300,
+  );
+
+/** Release notes cross IPC as short plain-text lines, never renderer HTML. */
+export function releaseNoteLines(value: unknown, version: string): string[] {
+  let source: unknown = value;
+  if (Array.isArray(value)) {
+    const matching = value.find((entry) =>
+      typeof entry === "object" && entry !== null &&
+      (entry as { version?: unknown }).version === version,
+    );
+    const selected = matching ?? value[0];
+    source = typeof selected === "object" && selected !== null
+      ? (selected as { note?: unknown }).note
+      : selected;
+  }
+  if (typeof source !== "string") return [];
+  const sourceLines = source.split(/\r?\n/);
+  const installHeading = sourceLines.findIndex((line) => /^\s{0,3}#{1,6}\s+install\b/i.test(line));
+  const releaseText = installHeading >= 0 ? sourceLines.slice(0, installHeading).join("\n") : source;
+  return releaseText
+    .split(/\r?\n/)
+    .filter((line) => !/^\s{0,3}#{1,6}\s+/.test(line))
+    .map((line) => line
+      .replace(/^\s{0,3}(?:#{1,6}\s*|[-*+]\s+|\d+[.)]\s+)/, "")
+      .replace(/\*\*(.*?)\*\*/g, "$1")
+      .replace(/`([^`]+)`/g, "$1")
+      .trim())
+    .filter((line) => line.length > 0 && !/^https?:\/\//i.test(line))
+    .slice(0, 6)
+    .map((line) => line.slice(0, 300));
+}
+
+export function isAppUpdateState(value: unknown): value is AppUpdateState {
+  if (!isRecord(value)) return false;
+  switch (value.kind) {
+    case "idle":
+    case "checking":
+      return true;
+    case "available":
+    case "ready":
+      return isVersion(value.version) && (value.releaseNotes === undefined || isReleaseNotes(value.releaseNotes));
+    case "downloading":
+      return isVersion(value.version) && typeof value.percent === "number" &&
+        Number.isFinite(value.percent) && value.percent >= 0 && value.percent <= 100 &&
+        (value.releaseNotes === undefined || isReleaseNotes(value.releaseNotes));
+    case "unsupported":
+    case "failed":
+      return typeof value.message === "string";
+    default:
+      return false;
+  }
+}
+
+/** One line for the interface, whatever the state. */
+export function appUpdateMessage(state: AppUpdateState): string {
+  switch (state.kind) {
+    case "idle":
+      return "REXEV is up to date.";
+    case "checking":
+      return "Checking for updates…";
+    case "available":
+      return `Downloading REXEV ${state.version}…`;
+    case "downloading":
+      return `Downloading REXEV ${state.version} — ${String(Math.round(state.percent))}%`;
+    case "ready":
+      return `REXEV ${state.version} is ready to install.`;
+    case "unsupported":
+      return state.message;
+    case "failed":
+      return state.message;
+  }
+}
+
+/** A version the main process reported for the running build, checked before it is shown. */
+export function isAppVersion(value: unknown): value is string {
+  return isVersion(value);
+}
+
+/**
+ * The running version, as Settings shows it, with what the updater has to say
+ * about it.
+ *
+ * `idle` adds nothing: it is both "no check has run yet" and "the last check
+ * found nothing", and only the second would let the line say the app is up to
+ * date. A null version is a renderer with no desktop app behind it.
+ */
+export function appVersionDetail(version: string | null, update: AppUpdateState): string {
+  const running = version === null ? "REXEV" : `REXEV ${version}`;
+  return update.kind === "idle" ? running : `${running} · ${appUpdateMessage(update)}`;
+}
+
+/**
+ * Whether the interface should offer a restart.
+ *
+ * Only a downloaded update can be installed, so this is the one state that
+ * earns an interruption; everything else is either progress or nothing.
+ */
+export function canInstallUpdate(state: AppUpdateState): boolean {
+  return state.kind === "ready";
+}
+
+/**
+ * Whether an update is on its way: found and about to download, or
+ * downloading. The interface shows this as progress, not as an offer -- there
+ * is nothing to do yet -- but it has to show it, because the download is the
+ * part that takes minutes, and the install button only appears when it is
+ * over. Checking is deliberately not included: it happens every few hours
+ * and takes a second, and a sidebar that flickered for it would be noise.
+ */
+export function updateInProgress(state: AppUpdateState): state is Extract<AppUpdateState, { kind: "available" | "downloading" }> {
+  return state.kind === "available" || state.kind === "downloading";
+}

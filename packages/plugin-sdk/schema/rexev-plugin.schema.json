@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rexev.dev/schemas/plugin-v1.json",
+  "title": "REXEV Plugin Manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "name", "version", "description", "publisher", "license", "runtime", "permissions", "tools"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+){2,}$" },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$" },
+    "description": { "type": "string", "minLength": 1 },
+    "publisher": { "type": "string", "minLength": 1 },
+    "license": { "type": "string", "minLength": 1 },
+    "homepage": { "type": "string", "format": "uri", "pattern": "^https://" },
+    "repository": { "type": "string", "format": "uri", "pattern": "^https://" },
+    "runtime": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "command", "args"],
+      "properties": {
+        "type": { "const": "mcp-stdio" },
+        "command": { "type": "string", "minLength": 1 },
+        "args": { "type": "array", "items": { "type": "string" } },
+        "env": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "description", "required"], "properties": { "name": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,63}$" }, "description": { "type": "string", "minLength": 1 }, "required": { "type": "boolean" } } } }
+      }
+    },
+    "permissions": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "description", "scope", "risk"], "properties": { "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$" }, "description": { "type": "string", "minLength": 1 }, "scope": { "enum": ["filesystem:read", "filesystem:write", "network:fetch", "network:connect", "studio:read", "studio:write", "desktop:control", "secrets:use"] }, "risk": { "enum": ["low", "moderate", "high", "critical"] } } } },
+    "tools": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name", "description", "risk", "permissions"], "properties": { "name": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" }, "description": { "type": "string", "minLength": 1 }, "risk": { "enum": ["low", "moderate", "high", "critical"] }, "permissions": { "type": "array", "items": { "type": "string" } } } } }
+  }
+}

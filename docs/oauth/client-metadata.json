@@ -1,0 +1,17 @@
+{
+    "client_id":  "https://joelpramod7h-lang.github.io/REXEV/oauth/client-metadata.json",
+    "client_name":  "REXEV",
+    "client_uri":  "https://github.com/joelpramod7h-lang/REXEV",
+    "redirect_uris":  [
+                          "http://127.0.0.1:47823/callback",
+                          "http://127.0.0.1/callback"
+                      ],
+    "grant_types":  [
+                        "authorization_code",
+                        "refresh_token"
+                    ],
+    "response_types":  [
+                           "code"
+                       ],
+    "token_endpoint_auth_method":  "none"
+}

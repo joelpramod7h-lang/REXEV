@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="REXEV logo">
+  <defs>
+    <linearGradient id="rexev-gradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00F2A6"/>
+      <stop offset="0.52" stop-color="#00CFFF"/>
+      <stop offset="1" stop-color="#D45CFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="0" fill="#000000"/>
+  <path d="M88 76 V436 H214 V76 H292 C380 76 426 119 426 207 C426 285 381 331 309 339 L426 436" fill="none" stroke="url(#rexev-gradient)" stroke-width="25" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M214 76 L214 252" fill="none" stroke="url(#rexev-gradient)" stroke-width="25" stroke-linecap="square"/>
+</svg>

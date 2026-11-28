@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="REXEV logo">
+  <rect width="512" height="512" rx="112" fill="#10141D"/>
+  <path d="M118 104h178c79 0 126 42 126 111 0 52-26 88-72 103l79 91H322l-91-109h-8v109H118V104zm105 82v79h66c21 0 33-14 33-40s-12-39-33-39h-66z" fill="#8DA5FF"/>
+  <path d="M118 438h276" stroke="#8DA5FF" stroke-width="18" stroke-linecap="round" opacity=".75"/>
+</svg>

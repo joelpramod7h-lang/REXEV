@@ -1,0 +1,18 @@
+{
+  "name": "@rexev/plugin-sdk",
+  "version": "0.1.0",
+  "description": "Manifest, validation and scaffolding tools for REXEV MCP plugins",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "import": "./src/index.mjs" }
+  },
+  "bin": { "rexev-plugin": "./bin/rexev-plugin.mjs" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:manifest": "node --test test/*.test.mjs"
+  },
+  "files": ["src", "bin", "schema", "README.md"],
+  "publishConfig": { "access": "public" }
+}
