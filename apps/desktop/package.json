@@ -1,59 +1,59 @@
 {
-    "name":  "@rexev/desktop",
-    "productName":  "REXEV",
-    "version":  "0.3.3",
-    "private":  true,
-    "description":  "REXEV, a local desktop agent for Roblox Studio.",
-    "license":  "AGPL-3.0-or-later",
-    "author":  "REXEV contributors",
-    "repository":  {
-                       "type":  "git",
-                       "url":  "git+https://github.com/joelpramod7h-lang/REXEV.git",
-                       "directory":  "apps/desktop"
-                   },
-    "homepage":  "https://github.com/joelpramod7h-lang/REXEV#readme",
-    "bugs":  {
-                 "url":  "https://github.com/joelpramod7h-lang/REXEV/issues"
-             },
-    "type":  "module",
-    "main":  "dist-electron/main.cjs",
-    "scripts":  {
-                    "dev":  "node electron/dev.mjs",
-                    "dev:renderer":  "vite",
-                    "start":  "npm run build \u0026\u0026 electron .",
-                    "build":  "npm run typecheck \u0026\u0026 npm run build:electron \u0026\u0026 vite build",
-                    "build:electron":  "node electron/build.mjs",
-                    "generate:tool-schemas":  "tsx scripts/generate-tool-schemas.mjs",
-                    "typecheck":  "tsc --noEmit \u0026\u0026 tsc --noEmit -p tsconfig.node.json",
-                    "lint":  "eslint src shared runtime electron eval --ext .ts,.tsx",
-                    "test":  "tsx --test \"src/**/*.test.ts\" \"shared/**/*.test.ts\" \"runtime/**/*.test.ts\" \"eval/**/*.test.ts\" \"electron/**/*.test.mjs\" \"electron/**/*.test.ts\"",
-                    "eval":  "tsx eval/run.ts",
-                    "eval:colors":  "tsx eval/run-colors.ts",
-                    "eval:kits":  "tsx eval/run-kits.ts",
-                    "smoke:electron":  "npm run build:electron \u0026\u0026 node electron/smoke.mjs",
-                    "preview":  "vite preview",
-                    "stage:server":  "node electron/stage-server.mjs",
-                    "package":  "npm run stage:server \u0026\u0026 electron-builder --publish never"
-                },
-    "dependencies":  {
-                         "@fontsource-variable/geist":  "^5.3.0",
-                         "@fontsource-variable/geist-mono":  "^5.3.0",
-                         "electron-updater":  "^6.8.9",
-                         "lucide-react":  "^1.37.0",
-                         "react":  "^19.2.8",
-                         "react-dom":  "^19.2.8",
-                         "simple-icons":  "^16.38.1"
-                     },
-    "devDependencies":  {
-                            "@types/react":  "^19.2.18",
-                            "@types/react-dom":  "^19.2.5",
-                            "@types/three":  "^0.186.0",
-                            "@vitejs/plugin-react":  "^6.1.1",
-                            "electron":  "44.0.0",
-                            "electron-builder":  "^26.0.12",
-                            "esbuild":  "0.27.2",
-                            "three":  "^0.186.1",
-                            "typescript":  "^5.9.3",
-                            "vite":  "^8.2.2"
-                        }
+    "name": "@rexev/desktop",
+    "productName": "REXEV",
+    "version": "0.3.4",
+    "private": true,
+    "description": "REXEV, a local desktop agent for Roblox Studio.",
+    "license": "AGPL-3.0-or-later",
+    "author": "REXEV contributors",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/joelpramod7h-lang/REXEV.git",
+        "directory": "apps/desktop"
+    },
+    "homepage": "https://github.com/joelpramod7h-lang/REXEV#readme",
+    "bugs": {
+        "url": "https://github.com/joelpramod7h-lang/REXEV/issues"
+    },
+    "type": "module",
+    "main": "dist-electron/main.cjs",
+    "scripts": {
+        "dev": "node electron/dev.mjs",
+        "dev:renderer": "vite",
+        "start": "npm run build && electron .",
+        "build": "npm run typecheck && npm run build:electron && vite build",
+        "build:electron": "node electron/build.mjs",
+        "generate:tool-schemas": "tsx scripts/generate-tool-schemas.mjs",
+        "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+        "lint": "eslint src shared runtime electron eval --ext .ts,.tsx",
+        "test": "tsx --test \"src/**/*.test.ts\" \"shared/**/*.test.ts\" \"runtime/**/*.test.ts\" \"eval/**/*.test.ts\" \"electron/**/*.test.mjs\" \"electron/**/*.test.ts\"",
+        "eval": "tsx eval/run.ts",
+        "eval:colors": "tsx eval/run-colors.ts",
+        "eval:kits": "tsx eval/run-kits.ts",
+        "smoke:electron": "npm run build:electron && node electron/smoke.mjs",
+        "preview": "vite preview",
+        "stage:server": "node electron/stage-server.mjs",
+        "package": "npm run stage:server && electron-builder --publish never"
+    },
+    "dependencies": {
+        "@fontsource-variable/geist": "^5.3.0",
+        "@fontsource-variable/geist-mono": "^5.3.0",
+        "electron-updater": "^6.8.9",
+        "lucide-react": "^1.37.0",
+        "react": "^19.2.8",
+        "react-dom": "^19.2.8",
+        "simple-icons": "^16.38.1"
+    },
+    "devDependencies": {
+        "@types/react": "^19.2.18",
+        "@types/react-dom": "^19.2.5",
+        "@types/three": "^0.186.0",
+        "@vitejs/plugin-react": "^6.1.1",
+        "electron": "44.0.0",
+        "electron-builder": "^26.0.12",
+        "esbuild": "0.27.2",
+        "three": "^0.186.1",
+        "typescript": "^5.9.3",
+        "vite": "^8.2.2"
+    }
 }

@@ -73,7 +73,7 @@ const OAUTH_CLIENT_ID = /^[\x21-\x7e]{1,256}$/;
  * repository, served by GitHub Pages; this URL must not change, because it is
  * the client ID every sign-in was made with.
  */
-export const REXEV_OAUTH_CLIENT_METADATA_URL = "https://s4us.github.io/REXEV/oauth/client-metadata.json";
+export const REXEV_OAUTH_CLIENT_METADATA_URL = "https://joelpramod7h-lang.github.io/REXEV/oauth/client-metadata.json";
 
 /**
  * The loopback port REXEV's sign-in listens on when it is free. Providers
