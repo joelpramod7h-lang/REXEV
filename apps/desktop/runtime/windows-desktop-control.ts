@@ -9,15 +9,6 @@ export interface DesktopWindowInfo {
   visible: boolean;
 }
 
-const KEY_CODES: Record<string, number> = {
-  ENTER: 0x0d, ESC: 0x1b, TAB: 0x09, SPACE: 0x20, BACKSPACE: 0x08,
-  DELETE: 0x2e, UP: 0x26, DOWN: 0x28, LEFT: 0x25, RIGHT: 0x27,
-  HOME: 0x24, END: 0x23, PAGEUP: 0x21, PAGEDOWN: 0x22,
-  "CTRL+A": 0x41, "CTRL+C": 0x43, "CTRL+V": 0x56, "CTRL+X": 0x58,
-  "CTRL+Z": 0x5a, "CTRL+Y": 0x59, "CTRL+S": 0x53, "CTRL+F": 0x46,
-  "CTRL+L": 0x4c, "ALT+TAB": 0x09, "ALT+F4": 0x73, "WIN+D": 0x44,
-};
-
 const POWERSHELL = String.raw`
 $ErrorActionPreference = 'Stop'
 $payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__PAYLOAD__')) | ConvertFrom-Json

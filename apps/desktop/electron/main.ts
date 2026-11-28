@@ -1,5 +1,5 @@
 import {
-  app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, Menu, nativeTheme, Notification, protocol, screen, shell,
+  app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, Notification, protocol, shell,
   type IpcMainEvent, type IpcMainInvokeEvent, type MessageBoxOptions, type WebContents,
 } from "electron";
 import { autoUpdater } from "electron-updater";
@@ -2590,7 +2590,8 @@ async function startRun(event: IpcMainInvokeEvent, payload: unknown): Promise<Ru
             const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(value.image);
             if (match) {
               images = [{ mediaType: match[1] as McpToolImage["mediaType"], data: match[2] }];
-              const { image: _image, ...withoutImage } = value;
+              const withoutImage = { ...value };
+              delete withoutImage.image;
               data = withoutImage;
             }
           }
