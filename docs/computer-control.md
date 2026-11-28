@@ -48,4 +48,5 @@ npm run typecheck
 npm test
 npm run build
 npm run smoke:electron
+npm run smoke:desktop-control
 ```

@@ -92,12 +92,14 @@ export class DesktopControlService {
       if (!source) return { ok: false, message: "Display not found." };
       let captured = source.thumbnail;
       let captureSize = captured.getSize();
+      let captureMethod: "electron" | "windows-gdi" = "electron";
       if (captured.isEmpty() || !containsVisiblePixels(captured.toBitmap())) {
         // DXGI thumbnails can be all-black on some Windows/GPU configurations.
         // Fall back to GDI CopyFromScreen and validate the actual PNG bytes.
         const png = await captureWindowsDisplay(display.bounds, display.scaleFactor, controller.signal);
         if (controller.signal.aborted) return { ok: false, message: "Computer action cancelled." };
         captured = nativeImage.createFromBuffer(png);
+        captureMethod = "windows-gdi";
         if (captured.isEmpty() || !containsVisiblePixels(captured.toBitmap())) {
           return { ok: false, message: "Screen capture returned an all-black frame from both Electron and Windows GDI. No screenshot was reported as successful." };
         }
@@ -107,7 +109,7 @@ export class DesktopControlService {
         x: (display.size.width * display.scaleFactor) / captureSize.width,
         y: (display.size.height * display.scaleFactor) / captureSize.height,
       });
-      result = { displayId: action.displayId, image: captured.toDataURL(), width: captureSize.width, height: captureSize.height, verified: true };
+      result = { displayId: action.displayId, image: captured.toDataURL(), width: captureSize.width, height: captureSize.height, verified: true, captureMethod };
     } else if (action.kind === "open_url") {
       const url = new URL(action.url);
       if (url.protocol !== "https:" && url.protocol !== "http:") return { ok: false, message: "Only web links can be opened." };
